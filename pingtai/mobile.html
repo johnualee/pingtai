@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>丰泽区应急物资管理平台</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --red:#c0392b;--red-d:#96281b;--red-l:#fdf0ef;
+  --green:#27ae60;--green-l:#eafaf1;
+  --orange:#e67e22;--orange-l:#fef9f0;
+  --blue:#2980b9;--blue-l:#eaf4fb;
+  --gray:#6c757d;--gray-l:#f5f6f7;--border:#e8eaed;
+  --text:#1a1a1a;--text2:#666;--white:#fff;
+  --radius:12px;--shadow:0 2px 12px rgba(0,0,0,.08);
+  --topbar:56px;--tabbar:60px;
+}
+html,body{height:100%;overflow:hidden;font-family:"PingFang SC","Helvetica Neue",sans-serif;font-size:15px;color:var(--text);background:var(--gray-l)}
+
+/* ===== 顶部栏 ===== */
+.topbar{position:fixed;top:0;left:0;right:0;height:var(--topbar);background:linear-gradient(135deg,var(--red-d),var(--red));color:#fff;display:flex;align-items:center;padding:0 16px;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.topbar h1{font-size:16px;font-weight:700;letter-spacing:.3px}
+.topbar small{font-size:11px;opacity:.75;display:block;margin-top:1px}
+
+/* ===== 内容区 ===== */
+.page-wrap{position:fixed;top:var(--topbar);bottom:var(--tabbar);left:0;right:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.page{display:none;padding:14px}
+.page.active{display:block}
+
+/* ===== 底部 Tab ===== */
+.tabbar{position:fixed;bottom:0;left:0;right:0;height:var(--tabbar);background:#fff;border-top:1px solid var(--border);display:flex;z-index:100;padding-bottom:env(safe-area-inset-bottom)}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;color:var(--gray);transition:color .15s;-webkit-tap-highlight-color:transparent}
+.tab.active{color:var(--red)}
+.tab .ico{font-size:22px;line-height:1}
+.tab .lbl{font-size:10px;font-weight:500}
+
+/* ===== 卡片 ===== */
+.card{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:10px;overflow:hidden}
+.card-header{padding:12px 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+.card-header .title{font-size:14px;font-weight:700}
+.card-body{padding:12px 14px}
+
+/* ===== 首页统计 ===== */
+.stat-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.stat-box{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 12px;text-align:center}
+.stat-box .num{font-size:22px;font-weight:800;line-height:1.1}
+.stat-box .lbl{font-size:11px;color:var(--gray);margin-top:4px}
+.stat-box.red .num{color:var(--red)}
+.stat-box.green .num{color:var(--green)}
+.stat-box.blue .num{color:var(--blue)}
+.stat-box.orange .num{color:var(--orange)}
+
+.wh-card{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:10px;overflow:hidden}
+.wh-card .wh-head{padding:12px 14px;background:linear-gradient(90deg,var(--red),#e74c3c);color:#fff;display:flex;align-items:center;justify-content:space-between}
+.wh-card .wh-head .name{font-size:15px;font-weight:700}
+.wh-card .wh-stats{display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:1px solid var(--border)}
+.wh-card .wh-stat{padding:10px 8px;text-align:center;border-right:1px solid var(--border)}
+.wh-card .wh-stat:last-child{border-right:none}
+.wh-card .wh-stat .v{font-size:16px;font-weight:700;color:var(--red)}
+.wh-card .wh-stat .k{font-size:10px;color:var(--gray);margin-top:2px}
+.cat-list{padding:8px 14px}
+.cat-row{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px}
+.cat-row:last-child{border-bottom:none}
+.cat-row .cat-name{display:flex;align-items:center;gap:6px}
+
+/* ===== 物资列表 ===== */
+.search-bar{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.search-bar input{flex:1;height:40px;border:1px solid var(--border);border-radius:20px;padding:0 16px 0 38px;font-size:14px;outline:none;background:var(--white);font-family:inherit}
+.search-bar input:focus{border-color:var(--red)}
+.search-icon-wrap{position:relative;flex:1}
+.search-icon-wrap .ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:15px;pointer-events:none}
+.filter-scroll{display:flex;gap:7px;overflow-x:auto;padding-bottom:2px;margin-bottom:10px;scrollbar-width:none}
+.filter-scroll::-webkit-scrollbar{display:none}
+.chip{flex-shrink:0;height:32px;padding:0 14px;border-radius:16px;border:1px solid var(--border);background:var(--white);font-size:12px;color:var(--text2);cursor:pointer;white-space:nowrap;display:flex;align-items:center}
+.chip.active{background:var(--red);color:#fff;border-color:var(--red)}
+
+.item-card{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:10px;overflow:hidden}
+.item-card .ic-main{padding:12px 14px;cursor:pointer}
+.item-card .ic-row1{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px}
+.item-card .ic-name{font-size:14px;font-weight:700;line-height:1.4;flex:1}
+.item-card .ic-qty{font-size:18px;font-weight:800;color:var(--red);white-space:nowrap}
+.item-card .ic-unit{font-size:11px;color:var(--gray);font-weight:400}
+.item-card .ic-row2{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.item-card .ic-expand{background:var(--gray-l);border-top:1px solid var(--border);padding:10px 14px;display:none}
+.item-card .ic-expand.open{display:block}
+.item-card .detail-row{display:flex;font-size:12px;padding:4px 0;border-bottom:1px solid var(--border)}
+.item-card .detail-row:last-child{border:none}
+.item-card .detail-row .dk{color:var(--gray);width:72px;flex-shrink:0}
+.item-card .detail-row .dv{color:var(--text);flex:1}
+.item-card .ic-actions{display:flex;gap:8px;margin-top:10px}
+
+/* ===== 出入库 ===== */
+.tx-card{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:10px;padding:12px 14px;display:flex;align-items:flex-start;gap:10px}
+.tx-dot{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;margin-top:2px}
+.tx-dot.in{background:var(--green-l)}
+.tx-dot.out{background:var(--orange-l)}
+.tx-info{flex:1;min-width:0}
+.tx-info .tx-name{font-size:14px;font-weight:700;margin-bottom:4px}
+.tx-info .tx-meta{font-size:12px;color:var(--gray);display:flex;flex-wrap:wrap;gap:6px}
+.tx-right{text-align:right;flex-shrink:0}
+.tx-right .tx-qty{font-size:20px;font-weight:800}
+.tx-right .tx-qty.in{color:var(--green)}
+.tx-right .tx-qty.out{color:var(--orange)}
+.tx-right .tx-type{font-size:11px;color:var(--gray)}
+
+/* ===== 标签 ===== */
+.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:500}
+.tag-xm{background:#e0f4ff;color:#006085}
+.tag-zy{background:#f3e5f5;color:#6a1b9a}
+.tag-fxwz{background:#e3f0ff;color:#1565c0}
+.tag-slfhwz{background:#e8f5e9;color:#2e7d32}
+.tag-jiuzhu{background:#fff3e0;color:#e65100}
+.tag-jijiu{background:#fce4ec;color:#c62828}
+.tag-in{background:var(--green-l);color:var(--green)}
+.tag-out{background:var(--orange-l);color:var(--orange)}
+
+/* ===== 按钮 ===== */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:36px;padding:0 14px;border-radius:8px;border:none;cursor:pointer;font-size:13px;font-weight:600;font-family:inherit;transition:opacity .15s}
+.btn:active{opacity:.75}
+.btn-primary{background:var(--red);color:#fff}
+.btn-ghost{background:var(--gray-l);color:var(--text2)}
+.btn-green{background:var(--green);color:#fff}
+.btn-orange{background:var(--orange);color:#fff}
+.btn-danger{background:#fff;color:var(--red);border:1px solid var(--red)}
+.btn-sm{height:30px;padding:0 10px;font-size:12px;border-radius:6px}
+.fab{position:fixed;bottom:calc(var(--tabbar) + 16px);right:16px;width:52px;height:52px;border-radius:50%;background:var(--red);color:#fff;font-size:26px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(192,57,43,.4);cursor:pointer;z-index:50;border:none}
+
+/* ===== Sheet 弹窗（从底部弹出）===== */
+.sheet-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:none;align-items:flex-end}
+.sheet-overlay.open{display:flex}
+.sheet{background:#fff;border-radius:16px 16px 0 0;width:100%;max-height:90vh;display:flex;flex-direction:column;animation:sheetUp .22s ease}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
+.sheet-handle{width:36px;height:4px;background:#ddd;border-radius:2px;margin:10px auto 0}
+.sheet-header{padding:12px 16px;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+.sheet-body{padding:16px;overflow-y:auto;flex:1}
+.sheet-footer{padding:12px 16px;border-top:1px solid var(--border);padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+
+/* ===== 表单 ===== */
+.f-group{margin-bottom:14px}
+.f-group label{display:block;font-size:12px;font-weight:600;color:var(--text2);margin-bottom:5px}
+.f-group label .req{color:var(--red)}
+.f-ctrl{width:100%;height:44px;border:1px solid var(--border);border-radius:8px;padding:0 12px;font-size:15px;font-family:inherit;color:var(--text);outline:none;background:#fff;-webkit-appearance:none}
+.f-ctrl:focus{border-color:var(--red)}
+.f-ctrl.ta{height:72px;padding:10px 12px;resize:none}
+
+/* ===== Toast ===== */
+#toast{position:fixed;top:calc(var(--topbar) + 10px);left:50%;transform:translateX(-50%) translateY(-20px);background:#323232;color:#fff;padding:9px 20px;border-radius:20px;font-size:13px;z-index:999;opacity:0;transition:all .25s;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.success{background:var(--green)}
+#toast.error{background:var(--red)}
+
+/* ===== 空状态 ===== */
+.empty{text-align:center;padding:40px 0;color:var(--gray)}
+.empty .ico{font-size:44px;margin-bottom:10px}
+.section-title{font-size:13px;font-weight:700;color:var(--gray);margin-bottom:8px;padding:0 2px}
+</style>
+</head>
+<body>
+
+<!-- 顶部标题栏 -->
+<header class="topbar">
+  <div>
+    <h1>🚨 丰泽区应急物资管理平台</h1>
+    <small>Fengze Emergency Material Management</small>
+  </div>
+</header>
+
+<!-- 内容区 -->
+<div class="page-wrap">
+
+  <!-- Tab 1：首页 -->
+  <div class="page active" id="pg-home">
+    <div class="stat-row">
+      <div class="stat-box red"><div class="num" id="s-types">—</div><div class="lbl">物资品种</div></div>
+      <div class="stat-box blue"><div class="num" id="s-qty">—</div><div class="lbl">物资总量</div></div>
+      <div class="stat-box green" style="grid-column:1/-1"><div class="num" id="s-value">—</div><div class="lbl">物资总价值</div></div>
+    </div>
+    <div id="wh-cards"></div>
+  </div>
+
+  <!-- Tab 2：物资 -->
+  <div class="page" id="pg-items">
+    <div class="search-bar">
+      <div class="search-icon-wrap">
+        <span class="ico">🔍</span>
+        <input type="search" id="kw" placeholder="搜索名称/规格…" oninput="filterItems()">
+      </div>
+    </div>
+    <div class="filter-scroll" id="wh-chips"></div>
+    <div class="filter-scroll" id="cat-chips"></div>
+    <div id="items-list"></div>
+  </div>
+
+  <!-- Tab 3：出入库 -->
+  <div class="page" id="pg-tx">
+    <div class="filter-scroll" id="tx-type-chips"></div>
+    <div id="tx-list"></div>
+  </div>
+
+</div>
+
+<!-- 底部 Tab 栏 -->
+<nav class="tabbar">
+  <div class="tab active" id="tab-home" onclick="switchTab('home')">
+    <div class="ico">🏠</div><div class="lbl">首页</div>
+  </div>
+  <div class="tab" id="tab-items" onclick="switchTab('items')">
+    <div class="ico">📦</div><div class="lbl">物资</div>
+  </div>
+  <div class="tab" id="tab-tx" onclick="switchTab('tx')">
+    <div class="ico">🔄</div><div class="lbl">出入库</div>
+  </div>
+  <div class="tab" id="tab-add" onclick="openAddItem()">
+    <div class="ico">➕</div><div class="lbl">新增</div>
+  </div>
+</nav>
+
+<!-- FAB：出入库新增（仅出入库页显示） -->
+<button class="fab" id="fab-tx" style="display:none" onclick="openTxSheet(null,'in')">＋</button>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- Sheet：物资表单 -->
+<div class="sheet-overlay" id="sheet-item" onclick="closeSheet('sheet-item')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header"><span id="si-title">新增物资</span><button onclick="closeSheet('sheet-item')" style="background:none;border:none;font-size:20px;color:var(--gray);cursor:pointer">✕</button></div>
+    <div class="sheet-body">
+      <div class="f-group"><label>物资名称 <span class="req">*</span></label><input class="f-ctrl" id="si-name" placeholder="请输入"></div>
+      <div class="f-group"><label>品牌/规格</label><input class="f-ctrl" id="si-brand" placeholder="如 DK-90 或 80*50CM"></div>
+      <div class="f-group"><label>所属仓库 <span class="req">*</span></label>
+        <select class="f-ctrl" id="si-wh"></select>
+      </div>
+      <div class="f-group"><label>物资分类 <span class="req">*</span></label>
+        <select class="f-ctrl" id="si-cat"></select>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="f-group"><label>单位 <span class="req">*</span></label><input class="f-ctrl" id="si-unit" placeholder="台/套/件…"></div>
+        <div class="f-group"><label>数量 <span class="req">*</span></label><input class="f-ctrl" id="si-qty" type="number" min="0" placeholder="0"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="f-group"><label>单价（元）</label><input class="f-ctrl" id="si-price" type="number" min="0" placeholder="0"></div>
+        <div class="f-group"><label>购置日期</label><input class="f-ctrl" id="si-date" type="date"></div>
+      </div>
+      <div class="f-group"><label>备注</label><textarea class="f-ctrl ta" id="si-remark" placeholder="选填"></textarea></div>
+    </div>
+    <div class="sheet-footer"><button class="btn btn-primary" style="width:100%;height:44px;font-size:15px" onclick="saveItem()">保存</button></div>
+  </div>
+</div>
+
+<!-- Sheet：出入库 -->
+<div class="sheet-overlay" id="sheet-tx" onclick="closeSheet('sheet-tx')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header"><span id="stx-title">出入库操作</span><button onclick="closeSheet('sheet-tx')" style="background:none;border:none;font-size:20px;color:var(--gray);cursor:pointer">✕</button></div>
+    <div class="sheet-body">
+      <div id="stx-item-info" style="background:var(--gray-l);border-radius:8px;padding:10px 12px;margin-bottom:14px;font-size:13px"></div>
+      <div class="f-group"><label>操作类型</label>
+        <select class="f-ctrl" id="stx-type">
+          <option value="in">📥 入库</option>
+          <option value="out">📤 出库</option>
+        </select>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="f-group"><label>数量 <span class="req">*</span></label><input class="f-ctrl" id="stx-qty" type="number" min="1" placeholder="0"></div>
+        <div class="f-group"><label>操作人 <span class="req">*</span></label><input class="f-ctrl" id="stx-op" placeholder="姓名"></div>
+      </div>
+      <div class="f-group"><label>原因 <span class="req">*</span></label><input class="f-ctrl" id="stx-reason" placeholder="如：采购入库、应急调拨、演练使用…"></div>
+      <div class="f-group"><label>日期</label><input class="f-ctrl" id="stx-date" type="date"></div>
+    </div>
+    <div class="sheet-footer"><button class="btn btn-primary" style="width:100%;height:44px;font-size:15px" onclick="saveTx()">确认提交</button></div>
+  </div>
+</div>
+
+<!-- Sheet：详情 -->
+<div class="sheet-overlay" id="sheet-detail" onclick="closeSheet('sheet-detail')">
+  <div class="sheet" onclick="event.stopPropagation()" style="max-height:85vh">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header"><span id="sd-title">物资详情</span><button onclick="closeSheet('sheet-detail')" style="background:none;border:none;font-size:20px;color:var(--gray);cursor:pointer">✕</button></div>
+    <div class="sheet-body" id="sd-body"></div>
+    <div class="sheet-footer" id="sd-footer"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// 数据层
+// ============================================================
+const WH = [
+  {id:'xm', name:'霞美仓库'},
+  {id:'zy', name:'状元阁仓库'}
+];
+const CATS = [
+  {id:'fxwz',   name:'防汛物资'},
+  {id:'slfhwz', name:'森林防火物资'},
+  {id:'jiuzhu', name:'抢险救援装备'},
+  {id:'jijiu',  name:'急救装备'}
+];
+let _id = 50;
+let ITEMS = [
+  {id:1, wh:'xm', cat:'fxwz',   name:'防汛子母拦水坝', brand:'FH66',        unit:'套',  qty:41,    price:700,    date:'2024-05-31', remark:''},
+  {id:2, wh:'xm', cat:'fxwz',   name:'编织袋',         brand:'80*50CM',     unit:'条',  qty:10000, price:1.6,    date:'',           remark:''},
+  {id:3, wh:'xm', cat:'fxwz',   name:'发电机',         brand:'KN-8KW',      unit:'台',  qty:4,     price:10200,  date:'2024-10-07', remark:'2024年霞美应急站采购'},
+  {id:4, wh:'xm', cat:'fxwz',   name:'抽水泵',         brand:'ZL-095',      unit:'台',  qty:1,     price:16850,  date:'',           remark:''},
+  {id:5, wh:'xm', cat:'fxwz',   name:'救生衣',         brand:'HK110',       unit:'件',  qty:100,   price:588,    date:'',           remark:''},
+  {id:6, wh:'xm', cat:'fxwz',   name:'沙袋',           brand:'DX-37',       unit:'个',  qty:10000, price:5.8,    date:'',           remark:''},
+  {id:7, wh:'xm', cat:'fxwz',   name:'救生圈',         brand:'5556',        unit:'个',  qty:70,    price:87,     date:'',           remark:''},
+  {id:8, wh:'xm', cat:'fxwz',   name:'手摇报警器',     brand:'ST-200',      unit:'个',  qty:30,    price:244,    date:'',           remark:''},
+  {id:9, wh:'xm', cat:'slfhwz', name:'背负式机动喷雾机',brand:'5788TF',     unit:'台',  qty:8,     price:4900,   date:'2024-05-31', remark:''},
+  {id:10,wh:'xm', cat:'slfhwz', name:'便携式发电机',   brand:'6MF-A',       unit:'台',  qty:3,     price:4900,   date:'',           remark:''},
+  {id:11,wh:'xm', cat:'jiuzhu', name:'通用指挥侦察无人机',brand:'FB-600F3大疆',unit:'架', qty:2,    price:4500,   date:'2024-09-22', remark:'新增'},
+  {id:12,wh:'xm', cat:'jiuzhu', name:'水域救援套装',   brand:'待定',        unit:'套',  qty:30,    price:14500,  date:'2024-09-23', remark:'新增'},
+  {id:13,wh:'xm', cat:'jiuzhu', name:'遥控救援圈',     brand:'R2 PRO大疆',  unit:'套',  qty:6,     price:18500,  date:'2024-09-23', remark:''},
+  {id:14,wh:'zy', cat:'fxwz',   name:'4寸水泵',        brand:'雅马哈YC100B',unit:'台',  qty:2,     price:2000,   date:'2024-01-01', remark:''},
+  {id:15,wh:'zy', cat:'fxwz',   name:'皮划艇',         brand:'FK420',       unit:'艘',  qty:2,     price:13900,  date:'2024-01-01', remark:''},
+  {id:16,wh:'zy', cat:'fxwz',   name:'绳索救援套装',   brand:'BL310',       unit:'套',  qty:2,     price:4150,   date:'2024-01-01', remark:''},
+  {id:17,wh:'zy', cat:'fxwz',   name:'夜视仪',         brand:'HP0545',      unit:'台',  qty:1,     price:3300,   date:'2024-01-01', remark:''},
+  {id:18,wh:'zy', cat:'fxwz',   name:'应急电源',       brand:'LT-ACDN-1000',unit:'台',  qty:2,     price:3130,   date:'2024-01-01', remark:''},
+  {id:19,wh:'zy', cat:'fxwz',   name:'雨衣（套装）',   brand:'YH-28',       unit:'套',  qty:100,   price:125,    date:'2024-01-01', remark:''},
+  {id:20,wh:'zy', cat:'slfhwz', name:'手动细水雾枪',   brand:'',            unit:'支',  qty:19,    price:85,     date:'2024-05-31', remark:''},
+  {id:21,wh:'zy', cat:'slfhwz', name:'紧急应急背包',   brand:'ZY-X09',      unit:'个',  qty:30,    price:550,    date:'2024-06-06', remark:''},
+  {id:22,wh:'zy', cat:'slfhwz', name:'帐篷',           brand:'SQ-TCJ16双人',unit:'顶',  qty:1,     price:17500,  date:'2024-06-06', remark:''},
+  {id:23,wh:'zy', cat:'jiuzhu', name:'移动式应急照明平台',brand:'YJ6117',    unit:'套',  qty:15,    price:3900,   date:'2024-09-26', remark:''},
+  {id:24,wh:'zy', cat:'jiuzhu', name:'应急发电机组',   brand:'BC-50GF',     unit:'台',  qty:2,     price:45000,  date:'2024-09-22', remark:''},
+  {id:25,wh:'zy', cat:'jiuzhu', name:'多功能破障还田机',brand:'HHZH-40',    unit:'台',  qty:1,     price:450000, date:'2024-09-23', remark:''},
+  {id:26,wh:'zy', cat:'jijiu',  name:'便携式除颤仪',   brand:'LeAED D100',  unit:'台',  qty:10,    price:14000,  date:'2024-09-26', remark:''},
+  {id:27,wh:'zy', cat:'jijiu',  name:'多功能侦检仪',   brand:'XZDSJ-1',     unit:'台',  qty:1,     price:108409, date:'2024-10-07', remark:''},
+  {id:28,wh:'zy', cat:'jijiu',  name:'折叠式心肺复苏机',brand:'CD4',        unit:'台',  qty:2,     price:1450,   date:'2024-09-23', remark:''},
+];
+let TXNS = [
+  {id:1, itemId:1,  type:'in',  qty:41,  date:'2024-05-31', op:'张三', reason:'采购入库',   remark:''},
+  {id:2, itemId:14, type:'in',  qty:2,   date:'2024-01-01', op:'李四', reason:'采购入库',   remark:''},
+  {id:3, itemId:5,  type:'out', qty:5,   date:'2025-06-15', op:'王五', reason:'应急调拨',   remark:'支援南安市'},
+  {id:4, itemId:19, type:'out', qty:20,  date:'2025-07-10', op:'张三', reason:'演练使用',   remark:'区级联合演练'},
+  {id:5, itemId:9,  type:'in',  qty:8,   date:'2024-05-31', op:'陈六', reason:'采购入库',   remark:''},
+];
+let _txId = 10;
+
+// ============================================================
+// 工具
+// ============================================================
+function fmt(n){return n==null||n===''?'—':Number(n).toLocaleString('zh-CN')}
+function fmtM(n){if(!n&&n!==0)return'—';const v=Number(n);if(v>=10000)return'¥'+(v/10000).toFixed(1)+'万';return'¥'+v.toLocaleString('zh-CN')}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function whName(id){return(WH.find(w=>w.id===id)||{}).name||id}
+function catName(id){return(CATS.find(c=>c.id===id)||{}).name||id}
+
+let _toast;
+function toast(msg,type=''){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.className='show'+(type?' '+type:'');
+  clearTimeout(_toast);_toast=setTimeout(()=>el.className='',2500);
+}
+
+// ============================================================
+// 状态
+// ============================================================
+let st={
+  tab:'home',
+  wh:'', cat:'', kw:'',
+  txType:'',
+  editId:null,
+  txItemId:null
+};
+
+// ============================================================
+// Tab 切换
+// ============================================================
+function switchTab(tab){
+  st.tab=tab;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+tab)?.classList.add('active');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('pg-'+tab)?.classList.add('active');
+  document.getElementById('fab-tx').style.display = tab==='tx'?'flex':'none';
+  if(tab==='home') renderHome();
+  else if(tab==='items') renderItems();
+  else if(tab==='tx') renderTx();
+}
+
+// ============================================================
+// 首页
+// ============================================================
+function renderHome(){
+  const total=ITEMS.reduce((s,i)=>s+(Number(i.qty)||0),0);
+  const totalV=ITEMS.reduce((s,i)=>s+(Number(i.qty)||0)*(Number(i.price)||0),0);
+  document.getElementById('s-types').textContent=ITEMS.length;
+  document.getElementById('s-qty').textContent=fmt(total);
+  document.getElementById('s-value').textContent=fmtM(totalV);
+
+  let html='';
+  for(const w of WH){
+    const wi=ITEMS.filter(i=>i.wh===w.id);
+    const wq=wi.reduce((s,i)=>s+(Number(i.qty)||0),0);
+    const wv=wi.reduce((s,i)=>s+(Number(i.qty)||0)*(Number(i.price)||0),0);
+    let catRows='';
+    for(const c of CATS){
+      const ci=wi.filter(i=>i.cat===c.id);
+      if(!ci.length)continue;
+      const cq=ci.reduce((s,i)=>s+(Number(i.qty)||0),0);
+      catRows+=`<div class="cat-row">
+        <div class="cat-name"><span class="tag tag-${c.id}">${esc(c.name)}</span></div>
+        <div style="font-size:12px;color:var(--text2)">${ci.length}种 / ${fmt(cq)}件</div>
+      </div>`;
+    }
+    html+=`<div class="wh-card">
+      <div class="wh-head">
+        <span class="name">🏪 ${esc(w.name)}</span>
+        <button class="btn btn-sm" style="background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.4)" onclick="switchTab('items');st.wh='${w.id}';renderItems()">查看物资</button>
+      </div>
+      <div class="wh-stats">
+        <div class="wh-stat"><div class="v">${wi.length}</div><div class="k">品种数</div></div>
+        <div class="wh-stat"><div class="v">${fmt(wq)}</div><div class="k">总数量</div></div>
+        <div class="wh-stat"><div class="v" style="font-size:13px">${fmtM(wv)}</div><div class="k">总价值</div></div>
+      </div>
+      <div class="cat-list">${catRows}</div>
+    </div>`;
+  }
+  document.getElementById('wh-cards').innerHTML=html;
+}
+
+// ============================================================
+// 物资列表
+// ============================================================
+function initItemFilters(){
+  // 仓库
+  let h=`<button class="chip ${!st.wh?'active':''}" onclick="setF('wh','')">全部仓库</button>`;
+  for(const w of WH) h+=`<button class="chip ${st.wh===w.id?'active':''}" onclick="setF('wh','${w.id}')">${esc(w.name)}</button>`;
+  document.getElementById('wh-chips').innerHTML=h;
+  // 分类
+  let c=`<button class="chip ${!st.cat?'active':''}" onclick="setF('cat','')">全部分类</button>`;
+  for(const cat of CATS) c+=`<button class="chip ${st.cat===cat.id?'active':''}" onclick="setF('cat','${cat.id}')">${esc(cat.name)}</button>`;
+  document.getElementById('cat-chips').innerHTML=c;
+}
+function setF(key,val){st[key]=val;st.wh!==undefined;renderItems()}
+function filterItems(){st.kw=document.getElementById('kw').value;renderItemList()}
+function renderItems(){
+  initItemFilters();
+  document.getElementById('kw').value=st.kw;
+  renderItemList();
+}
+function renderItemList(){
+  const kw=st.kw.toLowerCase();
+  const list=ITEMS.filter(i=>{
+    if(st.wh&&i.wh!==st.wh)return false;
+    if(st.cat&&i.cat!==st.cat)return false;
+    if(kw&&!i.name.toLowerCase().includes(kw)&&!i.brand.toLowerCase().includes(kw))return false;
+    return true;
+  });
+  if(!list.length){
+    document.getElementById('items-list').innerHTML=`<div class="empty"><div class="ico">📭</div><p>暂无匹配物资</p></div>`;
+    return;
+  }
+  document.getElementById('items-list').innerHTML=list.map(item=>`
+    <div class="item-card" id="ic-${item.id}">
+      <div class="ic-main" onclick="toggleDetail(${item.id})">
+        <div class="ic-row1">
+          <div class="ic-name">${esc(item.name)}</div>
+          <div class="ic-qty">${fmt(item.qty)}<span class="ic-unit"> ${esc(item.unit)}</span></div>
+        </div>
+        <div class="ic-row2">
+          <span class="tag tag-${item.wh}">${whName(item.wh)}</span>
+          <span class="tag tag-${item.cat}">${catName(item.cat)}</span>
+          ${item.brand?`<span style="font-size:11px;color:var(--gray)">${esc(item.brand)}</span>`:''}
+        </div>
+      </div>
+      <div class="ic-expand" id="detail-${item.id}">
+        <div class="detail-row"><div class="dk">单价</div><div class="dv">${fmtM(item.price)}</div></div>
+        <div class="detail-row"><div class="dk">总价值</div><div class="dv">${fmtM((item.qty||0)*(item.price||0))}</div></div>
+        <div class="detail-row"><div class="dk">购置日期</div><div class="dv">${item.date||'—'}</div></div>
+        ${item.remark?`<div class="detail-row"><div class="dk">备注</div><div class="dv">${esc(item.remark)}</div></div>`:''}
+        <div class="ic-actions">
+          <button class="btn btn-green btn-sm" onclick="event.stopPropagation();openTxSheet(${item.id},'in')">入库</button>
+          <button class="btn btn-orange btn-sm" onclick="event.stopPropagation();openTxSheet(${item.id},'out')">出库</button>
+          <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();openEditItem(${item.id})">编辑</button>
+          <button class="btn btn-danger btn-sm" onclick="event.stopPropagation();delItem(${item.id})">删除</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+function toggleDetail(id){
+  const el=document.getElementById('detail-'+id);
+  if(!el)return;
+  el.classList.toggle('open');
+}
+
+// ============================================================
+// 出入库列表
+// ============================================================
+function renderTx(){
+  let h=`<button class="chip ${!st.txType?'active':''}" onclick="setTxType('')">全部</button>
+    <button class="chip ${st.txType==='in'?'active':''}" onclick="setTxType('in')">📥 入库</button>
+    <button class="chip ${st.txType==='out'?'active':''}" onclick="setTxType('out')">📤 出库</button>`;
+  document.getElementById('tx-type-chips').innerHTML=h;
+
+  const list=[...TXNS].filter(t=>!st.txType||t.type===st.txType).sort((a,b)=>b.date.localeCompare(a.date));
+  if(!list.length){
+    document.getElementById('tx-list').innerHTML=`<div class="empty"><div class="ico">📋</div><p>暂无记录</p></div>`;
+    return;
+  }
+  document.getElementById('tx-list').innerHTML=list.map(tx=>{
+    const item=ITEMS.find(i=>i.id===tx.itemId);
+    return`<div class="tx-card">
+      <div class="tx-dot ${tx.type}">${tx.type==='in'?'📥':'📤'}</div>
+      <div class="tx-info">
+        <div class="tx-name">${item?esc(item.name):'已删除物资'}</div>
+        <div class="tx-meta">
+          <span>${tx.date}</span>
+          <span>操作人：${esc(tx.op)}</span>
+          <span>${esc(tx.reason)}</span>
+          ${item?`<span class="tag tag-${item.wh}">${whName(item.wh)}</span>`:''}
+        </div>
+      </div>
+      <div class="tx-right">
+        <div class="tx-qty ${tx.type}">${tx.type==='in'?'+':'-'}${fmt(tx.qty)}</div>
+        <div class="tx-type">${item?esc(item.unit):''}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function setTxType(v){st.txType=v;renderTx()}
+
+// ============================================================
+// Sheet 开关
+// ============================================================
+function openSheet(id){document.getElementById(id).classList.add('open')}
+function closeSheet(id){document.getElementById(id).classList.remove('open')}
+
+// ============================================================
+// 新增/编辑物资
+// ============================================================
+function _fillSelects(){
+  document.getElementById('si-wh').innerHTML=WH.map(w=>`<option value="${w.id}">${esc(w.name)}</option>`).join('');
+  document.getElementById('si-cat').innerHTML=CATS.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
+}
+function openAddItem(){
+  st.editId=null;
+  _fillSelects();
+  document.getElementById('si-title').textContent='新增物资';
+  ['si-name','si-brand','si-unit','si-remark'].forEach(id=>document.getElementById(id).value='');
+  ['si-qty','si-price'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('si-date').value='';
+  openSheet('sheet-item');
+  // 切到"新增" tab 高亮
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-add').classList.add('active');
+}
+function openEditItem(id){
+  const item=ITEMS.find(i=>i.id===id);if(!item)return;
+  st.editId=id;
+  _fillSelects();
+  document.getElementById('si-title').textContent='编辑物资';
+  document.getElementById('si-name').value=item.name;
+  document.getElementById('si-brand').value=item.brand;
+  document.getElementById('si-wh').value=item.wh;
+  document.getElementById('si-cat').value=item.cat;
+  document.getElementById('si-unit').value=item.unit;
+  document.getElementById('si-qty').value=item.qty;
+  document.getElementById('si-price').value=item.price;
+  document.getElementById('si-date').value=item.date;
+  document.getElementById('si-remark').value=item.remark;
+  openSheet('sheet-item');
+}
+function saveItem(){
+  const name=document.getElementById('si-name').value.trim();
+  const wh=document.getElementById('si-wh').value;
+  const cat=document.getElementById('si-cat').value;
+  const unit=document.getElementById('si-unit').value.trim();
+  if(!name){toast('请填写物资名称','error');return}
+  if(!unit){toast('请填写单位','error');return}
+  const data={
+    name, brand:document.getElementById('si-brand').value.trim(),
+    wh, cat, unit,
+    qty:parseFloat(document.getElementById('si-qty').value)||0,
+    price:parseFloat(document.getElementById('si-price').value)||0,
+    date:document.getElementById('si-date').value,
+    remark:document.getElementById('si-remark').value.trim()
+  };
+  if(st.editId){
+    const idx=ITEMS.findIndex(i=>i.id===st.editId);
+    if(idx!==-1)ITEMS[idx]={...ITEMS[idx],...data};
+    toast('已更新','success');
+  } else {
+    ITEMS.push({id:_id++,...data});
+    toast('新增成功','success');
+  }
+  closeSheet('sheet-item');
+  switchTab('items');
+}
+function delItem(id){
+  if(!confirm('确认删除该物资？'))return;
+  ITEMS=ITEMS.filter(i=>i.id!==id);
+  toast('已删除','success');
+  renderItems();
+}
+
+// ============================================================
+// 出入库 Sheet
+// ============================================================
+function openTxSheet(itemId, defaultType){
+  st.txItemId=itemId;
+  const item=itemId?ITEMS.find(i=>i.id===itemId):null;
+  document.getElementById('stx-title').textContent=defaultType==='in'?'📥 入库操作':'📤 出库操作';
+  document.getElementById('stx-type').value=defaultType||'in';
+  document.getElementById('stx-qty').value='';
+  document.getElementById('stx-op').value='';
+  document.getElementById('stx-reason').value='';
+  document.getElementById('stx-date').value=new Date().toISOString().slice(0,10);
+  document.getElementById('stx-item-info').innerHTML=item
+    ?`<strong>${esc(item.name)}</strong> · 当前库存 <strong style="color:var(--red)">${fmt(item.qty)} ${esc(item.unit)}</strong> · <span class="tag tag-${item.wh}">${whName(item.wh)}</span>`
+    :'请在物资列表中选择物资后操作';
+  openSheet('sheet-tx');
+}
+function saveTx(){
+  const type=document.getElementById('stx-type').value;
+  const qty=parseInt(document.getElementById('stx-qty').value)||0;
+  const op=document.getElementById('stx-op').value.trim();
+  const reason=document.getElementById('stx-reason').value.trim();
+  const date=document.getElementById('stx-date').value;
+  if(!qty||qty<=0){toast('请填写有效数量','error');return}
+  if(!op){toast('请填写操作人','error');return}
+  if(!reason){toast('请填写原因','error');return}
+  if(!st.txItemId){toast('请先选择物资','error');return}
+  const item=ITEMS.find(i=>i.id===st.txItemId);
+  if(type==='out'&&item&&qty>item.qty){toast(`出库数量超过库存(${item.qty})`,'error');return}
+  if(item){
+    if(type==='in') item.qty+=qty;
+    else item.qty=Math.max(0,item.qty-qty);
+  }
+  TXNS.push({id:_txId++,itemId:st.txItemId,type,qty,date,op,reason,remark:''});
+  toast(type==='in'?'入库成功':'出库成功','success');
+  closeSheet('sheet-tx');
+  if(st.tab==='tx') renderTx();
+  else if(st.tab==='items') renderItemList();
+  else renderHome();
+}
+
+// ============================================================
+// 初始化
+// ============================================================
+renderHome();
+// 默认显示首页
+document.getElementById('fab-tx').style.display='none';
+</script>
+</body>
+</html>

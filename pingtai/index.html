@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>丰泽区应急物资管理平台</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+  <!-- 顶部导航 -->
+  <header class="topbar">
+    <div class="logo">
+      <span class="icon">🚨</span>
+      <div>
+        <div>丰泽区应急物资管理平台</div>
+        <div class="subtitle">Fengze Emergency Material Management System</div>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <div class="topbar-info">
+      <span>📅 <span id="today-date"></span></span>
+      <span>👤 管理员</span>
+    </div>
+  </header>
+
+  <!-- 主布局 -->
+  <div class="layout">
+    <!-- 侧边栏 -->
+    <nav class="sidebar" id="sidebar"></nav>
+
+    <!-- 主内容区 -->
+    <main class="main" id="main-content"></main>
+  </div>
+
+  <!-- Toast 提示 -->
+  <div id="toast"></div>
+
+  <!-- 数据层 -->
+  <script src="data.js"></script>
+  <!-- 业务逻辑 -->
+  <script src="app.js"></script>
+  <script>
+    // 显示今日日期
+    document.getElementById('today-date').textContent =
+      new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' });
+  </script>
+</body>
+</html>
